@@ -1,0 +1,25 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Royal Group",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_royalgroup.dart",
+            "args": [
+                "--flavor",
+                "royalgroup"
+            ]
+        },
+        {
+            "name": "Sea Palace",
+            "request": "launch",
+            "type": "dart",
+            "program": "lib/main_seapalace.dart",
+            "args": [
+                "--flavor",
+                "seapalace"
+            ]
+        }
+    ]
+}

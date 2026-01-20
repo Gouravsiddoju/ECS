@@ -1,0 +1,47 @@
+name: royal_group_app
+description: "Royal Group and Sea Palace Employee Self Service App"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.2.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  
+  # State Management
+  provider: ^6.1.1
+
+  # Routing
+  go_router: ^13.0.0
+
+  # Networking
+  dio: ^5.4.0
+
+  # Utilities
+  intl: ^0.20.2
+  equatable: ^2.0.5
+  flutter_pdfview: ^1.3.2
+  image_picker: ^1.0.7
+  
+  # UI/Assets
+  google_fonts: ^6.1.0
+  flutter_svg: ^2.0.9
+  cached_network_image: ^3.3.1
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^3.0.0
+
+flutter:
+  generate: true
+  uses-material-design: true
+  
+  # We will assume assets are placed here manually by the user later
+  assets:
+    - assets/images/
+    - assets/icons/

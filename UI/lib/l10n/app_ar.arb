@@ -1,0 +1,45 @@
+{
+  "appTitle": "تطبيق رويال جروب",
+  "loginTitle": "تسجيل الدخول",
+  "emailLabel": "البريد الإلكتروني",
+  "passwordLabel": "كلمة المرور",
+  "loginButton": "دخول",
+  "dashboardTitle": "لوحة القيادة",
+  
+  "menuProfile": "ملفي الشخصي",
+  "menuAbsence": "الإجازات",
+  "menuPayslip": "قسيمة الراتب",
+  "menuHrLetters": "خطابات الموارد البشرية",
+  "menuReimbursement": "الاسترداد المالي",
+  "menuApproval": "الموافقات",
+  
+  "profilePersonalData": "البيانات الشخصية",
+  "profileChangePassword": "تغيير كلمة المرور",
+  "profilePayroll": "الرواتب",
+  "profileSettings": "الإعدادات",
+  "profileHelp": "المساعدة",
+  "profileLogout": "تسجيل الخروج",
+  
+  "leaveSummaryTitle": "ملخص الإجازات",
+  "leaveSubmitSubtitle": "تقديم إجازة",
+  "leaveTotalCard": "إجمالي الإجازات",
+  "leaveAnnual": "إجازات سنوية",
+  "leaveSick": "إجازات مرضية",
+  "leaveUnpaid": "إجازات غير مدفوعة",
+  "leaveRequestButton": "طلب إجازة",
+  "leaveDetailTitle": "تفاصيل الإجازة",
+  
+  "approvalTitle": "الموارد البشرية",
+  "approvalSearch": "بحث",
+  "approvalApprove": "موافق",
+  "approvalReject": "رفض",
+  
+  "settingsTitle": "الإعدادات",
+  "settingsNotifications": "تفعيل الإشعارات",
+  "settingsLanguage": "اللغة",
+  "settingsDarkMode": "الوضع الداكن",
+  
+  "generalBack": "رجوع",
+  "generalSubmit": "إرسال",
+  "generalCancel": "إلغاء"
+}

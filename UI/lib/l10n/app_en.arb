@@ -1,0 +1,45 @@
+{
+  "appTitle": "Royal Group App",
+  "loginTitle": "Login",
+  "emailLabel": "Email",
+  "passwordLabel": "Password",
+  "loginButton": "Sign In",
+  "dashboardTitle": "Dashboard",
+  
+  "menuProfile": "My Profile",
+  "menuAbsence": "Absence",
+  "menuPayslip": "Payslip",
+  "menuHrLetters": "HR Letters",
+  "menuReimbursement": "Reimbursement",
+  "menuApproval": "Approval",
+  
+  "profilePersonalData": "Personal Data",
+  "profileChangePassword": "Change Password",
+  "profilePayroll": "Payroll",
+  "profileSettings": "Settings",
+  "profileHelp": "Help",
+  "profileLogout": "Logout",
+  
+  "leaveSummaryTitle": "Leave Summary",
+  "leaveSubmitSubtitle": "Submit Leave",
+  "leaveTotalCard": "Total Leave",
+  "leaveAnnual": "Annual Vacations",
+  "leaveSick": "Sick Vacations",
+  "leaveUnpaid": "Unpaid Vacations",
+  "leaveRequestButton": "Request Leave",
+  "leaveDetailTitle": "Leave Detail",
+  
+  "approvalTitle": "Human Resource",
+  "approvalSearch": "Search",
+  "approvalApprove": "Approve",
+  "approvalReject": "Reject",
+  
+  "settingsTitle": "Settings",
+  "settingsNotifications": "Enable Notifications",
+  "settingsLanguage": "Language",
+  "settingsDarkMode": "Dark Mode",
+  
+  "generalBack": "Back",
+  "generalSubmit": "Submit",
+  "generalCancel": "Cancel"
+}
