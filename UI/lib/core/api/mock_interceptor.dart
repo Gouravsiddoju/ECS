@@ -1,20 +1,36 @@
 import 'package:dio/dio.dart';
-import 'dart:convert';
+import '../../features/hr/model/payslip.dart';
+import '../data/mock_database.dart';
 
 class MockInterceptor extends Interceptor {
+  final _db = MockDatabase();
+
   @override
   void onRequest(RequestOptions options, RequestInterceptorHandler handler) {
-    // Pass through to onResponse immediately with mock data
-    // In a real mock server, we would check options.path
-    
+    print('MOCK: ${options.method} ${options.path}');
     final path = options.path;
-    
+
+    // --- AUTH ---
     if (path.contains('/auth/login')) {
-      return handler.resolve(Response(
-        requestOptions: options,
-        statusCode: 200,
-        data: {'status': 'success', 'token': 'mock_jwt_token', 'user': {'id': '10234', 'name': 'Sameer Kottila'}}
-      ));
+      final data = options.data as Map<String, dynamic>;
+      final username = data['username'];
+      final password = data['password'];
+      
+      final result = _db.login(username, password);
+      
+      if (result != null) {
+        return handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: result
+        ));
+      } else {
+         return handler.reject(DioException(
+          requestOptions: options,
+          response: Response(requestOptions: options, statusCode: 401, data: {'message': 'Invalid credentials'}),
+          type: DioExceptionType.badResponse
+        ));
+      }
     }
 
     if (path.contains('/auth/verify-otp')) {
@@ -25,33 +41,52 @@ class MockInterceptor extends Interceptor {
       ));
     }
 
+    // --- PROFILE ---
     if (path.contains('/employee/profile')) {
+      final profile = _db.getProfile();
+      if (profile != null) {
+        // Convert model back to JSON for the API response
+        return handler.resolve(Response(
+          requestOptions: options,
+          statusCode: 200,
+          data: {
+            'id': profile.id,
+            'name': profile.name,
+            'email': profile.email,
+            'position': profile.position,
+            'department': profile.department,
+            'joining_date': profile.joiningDate,
+            'avatar_url': profile.avatarUrl,
+            'dob': profile.dob,
+            'gender': profile.gender,
+            'salary_info': profile.salaryInfo
+          }
+        ));
+      } else {
+        // Unauthorized if no user logged in
+         return handler.reject(DioException(
+          requestOptions: options,
+          response: Response(requestOptions: options, statusCode: 401),
+        ));
+      }
+    }
+
+    if (path.contains('/employee/update')) {
+      final data = options.data as Map<String, dynamic>;
+      _db.updateProfile(data);
       return handler.resolve(Response(
         requestOptions: options,
         statusCode: 200,
-        data: {
-          'id': '10234',
-          'name': 'Sameer Kottila',
-          'email': 'demo@royalgroup.com',
-          'position': 'Junior Full Stack Developer',
-          'department': 'Information Technology',
-          'joining_date': '14-Nov-1999',
-          'avatar_url': 'https://i.pravatar.cc/300'
-        }
+        data: {'status': 'success', 'message': 'Profile updated successfully'}
       ));
     }
 
+    // --- LEAVES ---
     if (path.contains('/leaves/balance')) {
       return handler.resolve(Response(
         requestOptions: options,
         statusCode: 200,
-        data: {
-          'balances': [
-            {'type': 'Annual Leave', 'balance': 20, 'booked': 0},
-            {'type': 'Sick Leave', 'balance': 11, 'booked': 0},
-            {'type': 'Unpaid Leave', 'balance': 0, 'booked': 0},
-          ]
-        }
+        data: {'balances': _db.getLeaveBalance()}
       ));
     }
     
@@ -59,68 +94,100 @@ class MockInterceptor extends Interceptor {
        return handler.resolve(Response(
         requestOptions: options,
         statusCode: 200,
-        data: {
-          'history': [
-            {
-              'transaction_id': 'TRX_001',
-              'leave_type_id': 'Annual Leave',
-              'start_date': '20-Sept-2025',
-              'end_date': '22-Sept-2025',
-              'status': 'Approved',
-              'duration': 2
-            },
-            {
-              'transaction_id': 'TRX_002',
-              'leave_type_id': 'Sick Leave',
-              'start_date': '10-Aug-2025',
-              'end_date': '11-Aug-2025',
-              'status': 'Rejected',
-              'duration': 1
-            }
-          ]
-        }
+        data: {'history': _db.getLeaveHistory()}
       ));
     }
 
     if (path.contains('/leaves/submit')) {
+      _db.submitLeave(options.data ?? {});
       return handler.resolve(Response(
         requestOptions: options,
         statusCode: 200,
         data: {
           "status": "success",
-          "transaction_id": "TRX_${DateTime.now().millisecondsSinceEpoch}",
           "message": "Leave request submitted for approval."
         }
       ));
     }
     
+    // --- APPROVALS ---
     if (path.contains('/approvals/pending')) {
+      return handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'requests': _db.getPendingApprovals()}
+      ));
+    }
+
+    if (path.contains('/approvals/action')) {
+      final data = options.data as Map<String, dynamic>;
+      final id = data['id'];
+      final action = data['action'];
+      
+      _db.handleApprovalAction(id, action, 'Leave'); // Defaulting type or verify if needed
+      
+      return handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'status': 'success', 'message': 'Request processed'}
+      ));
+    }
+
+    // --- PAYROLL ---
+    if (path.contains('/payroll/history')) {
+      // Need to serialize list of Payslip objects to JSON
+      final payslips = _db.getPayslips().map((p) => {
+        'id': p.id,
+        'month': p.month,
+        'netPay': p.netPay,
+        'status': p.status,
+        'download_url': p.downloadUrl
+      }).toList();
+
+      return handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'payslips': payslips}
+      ));
+    }
+    
+    // --- HR LETTERS (Still Static/Semi-dynamic for now) ---
+    if (path.contains('/hr-letters/types')) {
+      return handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {
+          'types': [
+            {'id': 'SC', 'name': 'Salary Certificate'},
+            {'id': 'NOC', 'name': 'NOC Letter'},
+            {'id': 'EMP_CERT', 'name': 'Employment Certificate'},
+            {'id': 'BANK_RYL', 'name': 'Bank Letter (Royal Bank)'},
+          ]
+        }
+      ));
+    }
+
+    if (path.contains('/hr-letters/request')) {
+       return handler.resolve(Response(
+        requestOptions: options,
+        statusCode: 200,
+        data: {'status': 'success', 'message': 'Letter request submitted'}
+      ));
+    }
+
+    if (path.contains('/hr-letters/history')) {
       return handler.resolve(Response(
         requestOptions: options,
         statusCode: 200,
         data: {
           'requests': [
-            {
-              'transaction_id': 'REQ_001',
-              'requester_name': 'Ahmed Al-Farsi',
-              'transaction_type': 'Leave Request',
-              'request_date': '2025-09-21',
-              'details': 'Annual Leave (5 Days)',
-              'status': 'Pending'
-            },
-             {
-              'transaction_id': 'REQ_002',
-              'requester_name': 'Sarah John',
-              'transaction_type': 'Expense Claim',
-              'request_date': '2025-09-20',
-              'details': 'Client Dinner (500 AED)',
-              'status': 'Pending'
-            }
+            {'id': 'LTR_001', 'type': 'Salary Certificate', 'date': '2025-08-15', 'status': 'Ready'},
           ]
         }
       ));
     }
-    
+
+    // --- EXPENSES ---
     if (path.contains('/expenses/submit')) {
       return handler.resolve(Response(
         requestOptions: options,
@@ -129,7 +196,6 @@ class MockInterceptor extends Interceptor {
       ));
     }
 
-    // Default fallthrough
     return handler.next(options);
   }
 }

@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'dashboard_item.dart';
 import '../../auth/viewmodel/user_model.dart';
 
-import 'package:flutter_gen/gen_l10n/app_localizations.dart';
+import '../../../l10n/app_localizations.dart';
 
 class DashboardViewModel extends ChangeNotifier {
   List<DashboardItem> getMenuItems(BuildContext context, User? user) {
@@ -18,12 +18,12 @@ class DashboardViewModel extends ChangeNotifier {
       DashboardItem(
         title: l10n.menuAbsence, 
         icon: Icons.calendar_today_outlined, 
-        route: '/leave'
+        route: '/leave/summary'
       ),
       DashboardItem(
         title: l10n.menuPayslip, 
         icon: Icons.receipt_long_outlined, 
-        route: '/payslip'
+        route: '/payslips'
       ),
       DashboardItem(
         title: l10n.menuHrLetters, 
@@ -42,7 +42,7 @@ class DashboardViewModel extends ChangeNotifier {
       items.add(DashboardItem(
         title: l10n.menuApproval, 
         icon: Icons.check_circle_outline, 
-        route: '/approval'
+        route: '/approvals'
       ));
     }
     

@@ -17,6 +17,7 @@ class LoginView extends StatefulWidget {
 class _LoginViewState extends State<LoginView> {
   final _emailController = TextEditingController(text: 'demo@royalgroup.com');
   final _passwordController = TextEditingController(text: 'password');
+  bool _isPasswordVisible = false;
 
   @override
   Widget build(BuildContext context) {
@@ -27,10 +28,6 @@ class _LoginViewState extends State<LoginView> {
       backgroundColor: theme.scaffoldBackgroundColor,
       body: Consumer<AuthViewModel>(
         builder: (context, viewModel, child) {
-          // Listeners are handled by the parent widget or previous block, 
-          // but we ensure the body content is updated.
-          
-          // Re-adding listeners here for safety if they were in the replaced block
            if (viewModel.state == AuthState.authenticated) {
             WidgetsBinding.instance.addPostFrameCallback((_) {
                context.go('/dashboard');
@@ -69,8 +66,7 @@ class _LoginViewState extends State<LoginView> {
                      // Logo
                     Row(
                       children: [
-                        // Dots Circle Icon (Approximation)
-                        Icon(Icons.bubble_chart, color: Colors.white, size: 30), 
+                        const Icon(Icons.bubble_chart, color: Colors.white, size: 30), 
                         const SizedBox(width: 8),
                          Text(
                           config?.appName.toUpperCase() ?? 'ROYAL GROUP',
@@ -112,7 +108,7 @@ class _LoginViewState extends State<LoginView> {
               Align(
                 alignment: Alignment.bottomCenter,
                 child: Container(
-                  height: MediaQuery.of(context).size.height * 0.65,
+                  height: MediaQuery.of(context).size.height * 0.60, // Slightly reduced height
                   decoration: const BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.only(
@@ -137,10 +133,21 @@ class _LoginViewState extends State<LoginView> {
                         CustomTextField(
                           label: 'Password',
                           controller: _passwordController,
-                          isPassword: true,
+                          isPassword: !_isPasswordVisible,
                           hint: 'My Password',
                           prefixIcon: const Icon(Icons.lock_outline, color: Colors.blueGrey, size: 20),
-                          suffixIcon: const Icon(Icons.visibility_off_outlined, color: Colors.grey, size: 20),
+                          suffixIcon: IconButton(
+                            icon: Icon(
+                              _isPasswordVisible ? Icons.visibility_outlined : Icons.visibility_off_outlined,
+                              color: Colors.grey, 
+                              size: 20
+                            ),
+                            onPressed: () {
+                              setState(() {
+                                _isPasswordVisible = !_isPasswordVisible;
+                              });
+                            },
+                          ),
                         ),
                         const SizedBox(height: 12),
                         Row(
@@ -180,44 +187,6 @@ class _LoginViewState extends State<LoginView> {
                         const SizedBox(height: 24),
                         
                         Row(
-                          children: [
-                            const Expanded(child: Divider()),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Text('Try another method', style: TextStyle(color: Colors.grey[400], fontSize: 12)),
-                            ),
-                            const Expanded(child: Divider()),
-                          ],
-                        ),
-                        const SizedBox(height: 24),
-
-                        // Google Button
-                        ElevatedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.g_mobiledata, color: Colors.white),
-                          label: const Text('Login with Google'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1F2937), // Dark Grey/Black
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        // Facebook Button
-                        ElevatedButton.icon(
-                          onPressed: () {},
-                          icon: const Icon(Icons.facebook, color: Colors.white),
-                          label: const Text('Login with Facebook'),
-                          style: ElevatedButton.styleFrom(
-                            backgroundColor: const Color(0xFF1877F2), // Facebook Blue
-                            foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(vertical: 14),
-                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                          ),
-                        ),
-                        const SizedBox(height: 24),
-                        Row(
                           mainAxisAlignment: MainAxisAlignment.center,
                           children: [
                             Text("Don't have an account? ", style: TextStyle(color: Colors.grey[600])),
@@ -226,7 +195,8 @@ class _LoginViewState extends State<LoginView> {
                               child: Text("Sign Up Here", style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold)),
                             ),
                           ],
-                        )
+                        ),
+                         // Removed Social Login Buttons
                       ],
                     ),
                   ),

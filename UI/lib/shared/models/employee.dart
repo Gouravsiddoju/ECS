@@ -6,6 +6,9 @@ class Employee {
   final String department;
   final String joiningDate;
   final String avatarUrl;
+  final Map<String, dynamic>? salaryInfo;
+  final String? dob;
+  final String? gender;
 
   Employee({
     required this.id,
@@ -15,6 +18,9 @@ class Employee {
     required this.department,
     required this.joiningDate,
     required this.avatarUrl,
+    this.salaryInfo,
+    this.dob,
+    this.gender,
   });
 
   factory Employee.fromJson(Map<String, dynamic> json) {
@@ -26,6 +32,9 @@ class Employee {
       department: json['department'] ?? '',
       joiningDate: json['joining_date'] ?? '',
       avatarUrl: json['avatar_url'] ?? '',
+      salaryInfo: json['salary_info'],
+      dob: json['dob'],
+      gender: json['gender'],
     );
   }
 }

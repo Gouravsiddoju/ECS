@@ -35,7 +35,7 @@ class _LeaveSummaryViewContent extends StatefulWidget {
 }
 
 class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
-  int _selectedTabIndex = 1;
+  int _selectedTabIndex = 0; // Default to Pending to see new requests
 
   @override
   Widget build(BuildContext context) {
@@ -43,12 +43,13 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
     final viewModel = context.watch<LeaveViewModel>();
 
     return Scaffold(
-      backgroundColor: Colors.grey.shade50,
+      backgroundColor: Colors.white,
       body: Stack(
         children: [
           // Blue Header Background
           Container(
-            height: 280, // Extended height to prevent "white cut"
+            width: double.infinity,
+            height: 280,
             color: theme.primaryColor,
             padding: const EdgeInsets.fromLTRB(16, 60, 16, 16),
              child: Column(
@@ -73,7 +74,7 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Total Leave Card
+                  // Total Leave Card (Balances)
                   Container(
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
@@ -96,31 +97,20 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
                          SingleChildScrollView(
                            scrollDirection: Axis.horizontal,
                            child: Row(
-                             children: [
-                               _buildBalanceCard(
-                                 title: 'Annual Vacations', 
-                                 balance: '20', 
-                                 booked: '0', 
-                                 color: theme.primaryColor,
-                                 icon: Icons.circle
-                               ),
-                               const SizedBox(width: 12),
-                               _buildBalanceCard(
-                                 title: 'Sick Vacations', 
-                                 balance: '20', 
-                                 booked: '4', 
-                                 color: Colors.cyan,
-                                 icon: Icons.circle
-                               ),
-                               const SizedBox(width: 12),
-                               _buildBalanceCard(
-                                 title: 'Unpaid Vacations', 
-                                 balance: '20', 
-                                 booked: '0', 
-                                 color: Colors.amber,
-                                 icon: Icons.circle
-                               ),
-                             ],
+                             children: viewModel.balances.isEmpty 
+                              ? [const Text('Loading balances...')] 
+                              : viewModel.balances.map((balance) {
+                                 return Padding(
+                                   padding: const EdgeInsets.only(right: 12),
+                                   child: _buildBalanceCard(
+                                     title: balance.type, 
+                                     balance: balance.balance.toString(), 
+                                     booked: balance.booked.toString(), 
+                                     color: _getColorForType(balance.type, theme),
+                                     icon: Icons.circle
+                                   ),
+                                 );
+                               }).toList(),
                            ),
                          ),
                          
@@ -135,7 +125,7 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
                            ),
                            child: Row(
                              children: [
-                               _buildTab('Review', 0, theme),
+                               _buildTab('Pending', 0, theme), // Changed from Review to Pending to match API status
                                _buildTab('Approved', 1, theme),
                                _buildTab('Rejected', 2, theme),
                              ],
@@ -152,18 +142,43 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
                     children: [
                       Icon(Icons.history_toggle_off, color: theme.primaryColor, size: 20),
                       const SizedBox(width: 8),
-                      const Text('18 September 2025', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87)),
+                      Text(
+                        _selectedTabIndex == 0 ? 'Pending Review' 
+                          : _selectedTabIndex == 1 ? 'Approved Leaves' 
+                          : 'Rejected Leaves',
+                        style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.black87),
+                      ),
                     ],
                   ),
                   
                   const SizedBox(height: 12),
                   
-                  // Leave List Items
-                  _buildLeaveHistoryCard(context, theme),
-                   const SizedBox(height: 12),
-                  _buildLeaveHistoryCard(context, theme),
+                  // Leave List Items - dynamic from ViewModel
+                  if (viewModel.isLoading) 
+                    const Center(child: CircularProgressIndicator())
+                  else if (_getFilteredLeaves(viewModel).isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(40),
+                      child: Column(
+                        children: [
+                          Icon(Icons.inbox_outlined, size: 60, color: Colors.grey.shade300),
+                          const SizedBox(height: 16),
+                          Text(
+                            'No items found',
+                            style: TextStyle(color: Colors.grey.shade500, fontSize: 14),
+                          ),
+                        ],
+                      ),
+                    )
+                  else
+                    ..._getFilteredLeaves(viewModel).map((leave) => 
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 12),
+                        child: _buildLeaveHistoryCardDynamic(context, theme, leave),
+                      )
+                    ),
 
-                  const SizedBox(height: 100), // Space for bottom button
+                  const SizedBox(height: 100),
                 ],
               ),
             ),
@@ -177,7 +192,7 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
             child: SizedBox(
                height: 56,
               child: ElevatedButton(
-                onPressed: () => context.push('/leave/new'),
+                onPressed: () => context.push('/leave/new').then((_) => viewModel.fetchDashboardData()), // Refresh on return
                  style: ElevatedButton.styleFrom(
                   backgroundColor: theme.primaryColor,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -188,6 +203,83 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
             ),
           )
         ],
+      ),
+    );
+  }
+
+  Color _getColorForType(String type, ThemeData theme) {
+    if (type.contains('Sick')) return Colors.teal;
+    if (type.contains('Unpaid')) return Colors.amber;
+    return theme.primaryColor;
+  }
+
+  List<dynamic> _getFilteredLeaves(LeaveViewModel viewModel) {
+    final statusFilter = _selectedTabIndex == 0 ? 'Pending' 
+                       : _selectedTabIndex == 1 ? 'Approved' 
+                       : 'Rejected';
+    
+    return viewModel.requests.where((r) => r.status == statusFilter).toList();
+  }
+
+  // Refactored to accept LeaveRequest object (or similar dynamic map structure from model)
+  Widget _buildLeaveHistoryCardDynamic(BuildContext context, ThemeData theme, dynamic leave) {
+    // Assuming leave is a LeaveRequest object based on the ViewModel
+    // We need to handle this carefully. Let's assume LeaveRequest model properties
+    
+    final status = leave.status;
+    final statusColor = status == 'Approved' ? Colors.green : status == 'Rejected' ? Colors.red : Colors.orange;
+    final statusIcon = status == 'Approved' ? Icons.check_circle : status == 'Rejected' ? Icons.cancel : Icons.hourglass_empty;
+    
+    return InkWell(
+      onTap: () => context.push('/leave/detail', extra: leave),
+      borderRadius: BorderRadius.circular(12),
+      child: Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+           color: Colors.white,
+           borderRadius: BorderRadius.circular(12),
+           boxShadow: [
+             BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8, offset: const Offset(0, 2)),
+           ],
+        ),
+        child: Column(
+          children: [
+             Row(
+               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+               children: [
+                 Column(
+                   crossAxisAlignment: CrossAxisAlignment.start,
+                   children: [
+                     Text('${leave.leaveType} Leave', style: const TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500)),
+                     const SizedBox(height: 4),
+                     Text('${leave.startDate} - ${leave.endDate}', style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
+                   ],
+                 ),
+                 Column(
+                   crossAxisAlignment: CrossAxisAlignment.end,
+                   children: [
+                     const Text('Duration', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500)),
+                     const SizedBox(height: 4),
+                     Text('${leave.days} Days', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
+                   ],
+                 ),
+               ],
+             ),
+             const SizedBox(height: 16),
+             Row(
+               mainAxisAlignment: MainAxisAlignment.spaceBetween,
+               children: [
+                 Row(
+                   children: [
+                     Icon(statusIcon, color: statusColor, size: 16),
+                     const SizedBox(width: 6),
+                     Text(status, style: TextStyle(color: statusColor, fontSize: 11, fontWeight: FontWeight.w500)),
+                   ],
+                 ),
+               ],
+             )
+          ],
+        ),
       ),
     );
   }
@@ -256,74 +348,6 @@ class _LeaveSummaryViewContentState extends State<_LeaveSummaryViewContent> {
               )
             ),
           ),
-        ),
-      ),
-    );
-  }
-  
-  Widget _buildLeaveHistoryCard(BuildContext context, ThemeData theme) {
-    return InkWell(
-      onTap: () => context.push('/leave/detail'),
-      borderRadius: BorderRadius.circular(12),
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-           color: Colors.white,
-           borderRadius: BorderRadius.circular(12),
-           boxShadow: [
-             BoxShadow(color: Colors.black.withOpacity(0.02), blurRadius: 8, offset: const Offset(0, 2)),
-           ],
-        ),
-        child: Column(
-          children: [
-             Row(
-               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-               children: [
-                 const Column(
-                   crossAxisAlignment: CrossAxisAlignment.start,
-                   children: [
-                     Text('Leave Date', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500)),
-                     SizedBox(height: 4),
-                     Text('20 Sept - 22 Sept', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold)),
-                   ],
-                 ),
-                 Column(
-                   crossAxisAlignment: CrossAxisAlignment.end,
-                   children: [
-                     const Text('Total Leave', style: TextStyle(fontSize: 10, color: Colors.grey, fontWeight: FontWeight.w500)),
-                     const SizedBox(height: 4),
-                     Text('2 Days', style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: Colors.grey.shade800)),
-                   ],
-                 ),
-               ],
-             ),
-             const SizedBox(height: 16),
-             Row(
-               mainAxisAlignment: MainAxisAlignment.spaceBetween,
-               children: [
-                 Row(
-                   children: [
-                     Icon(Icons.check_circle, color: Colors.green.shade400, size: 16),
-                     const SizedBox(width: 6),
-                     Text('Approved at 19 Sept 2024', style: TextStyle(color: Colors.green.shade400, fontSize: 11, fontWeight: FontWeight.w500)),
-                   ],
-                 ),
-                  Row(
-                   children: [
-                     const Text('By', style: TextStyle(color: Colors.black, fontSize: 11)),
-                     const SizedBox(width: 6),
-                     Container(
-                       padding: const EdgeInsets.all(2),
-                       decoration: const BoxDecoration(color: Colors.blue, shape: BoxShape.circle),
-                        child: const Icon(Icons.person, size: 10, color: Colors.white),
-                     ),
-                     const SizedBox(width: 4),
-                     const Text('Hashem', style: TextStyle(color: Colors.black, fontSize: 11, fontWeight: FontWeight.bold)),
-                   ],
-                 ),
-               ],
-             )
-          ],
         ),
       ),
     );

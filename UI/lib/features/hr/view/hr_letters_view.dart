@@ -1,83 +1,123 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:provider/provider.dart';
+import '../../../../core/theme/app_theme.dart'; // Check path
+import '../viewmodel/hr_letter_viewmodel.dart';
 
-class HrLettersView extends StatefulWidget {
-  const HrLettersView({super.key});
+class HRLettersView extends StatefulWidget {
+  const HRLettersView({super.key});
 
   @override
-  State<HrLettersView> createState() => _HrLettersViewState();
+  State<HRLettersView> createState() => _HRLettersViewState();
 }
 
-class _HrLettersViewState extends State<HrLettersView> {
-  final List<String> _letters = [
-    'Salary Certificate',
-    'Embassy Letter',
-    'NOC for Driving License',
-    'Bank Account Opening Letter',
-    'Employment Contract Copy',
-  ];
+class _HRLettersViewState extends State<HRLettersView> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      final viewModel = Provider.of<HRLetterViewModel>(context, listen: false);
+      viewModel.fetchLetterTypes();
+      viewModel.fetchHistory();
+    });
+  }
+
+  void _showRequestDialog(BuildContext context) {
+    final viewModel = Provider.of<HRLetterViewModel>(context, listen: false);
+    String? selectedType;
+
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('New Letter Request'),
+        content: StatefulBuilder(
+          builder: (context, setState) {
+            return DropdownButton<String>(
+              isExpanded: true,
+              hint: const Text('Select Letter Type'),
+              value: selectedType,
+              items: viewModel.types.map((type) {
+                return DropdownMenuItem(
+                  value: type.id,
+                  child: Text(type.name),
+                );
+              }).toList(),
+              onChanged: (val) {
+                setState(() => selectedType = val);
+              },
+            );
+          },
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              if (selectedType != null) {
+                Navigator.pop(context);
+                final success = await viewModel.submitRequest(selectedType!);
+                if (mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(success ? 'Request Submitted' : 'Failed')),
+                  );
+                }
+              }
+            },
+            child: const Text('Submit'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    
+    final viewModel = context.watch<HRLetterViewModel>();
+
     return Scaffold(
-      backgroundColor: Colors.white,
       appBar: AppBar(
-        title: Text('HR Letters', style: TextStyle(color: theme.primaryColor, fontWeight: FontWeight.bold)),
-        centerTitle: true,
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: Padding(
-          padding: const EdgeInsets.all(8.0),
-          child: Container(
-            decoration: BoxDecoration(
-              color: theme.primaryColor,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: IconButton(
-              icon: const Icon(Icons.arrow_back, color: Colors.white, size: 20),
-              onPressed: () => context.pop(),
-            ),
+        title: const Text('HR Letters'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: () => viewModel.fetchHistory(),
           ),
-        ),
+        ],
       ),
-      body: ListView.builder(
-        padding: const EdgeInsets.all(16),
-        itemCount: _letters.length,
-        itemBuilder: (context, index) {
-          return Card(
-            margin: const EdgeInsets.only(bottom: 12),
-            elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            child: ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              leading: Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: Colors.blue.shade50,
-                  shape: BoxShape.circle,
-                ),
-                child: Icon(Icons.description, color: theme.primaryColor),
-              ),
-              title: Text(_letters[index], style: const TextStyle(fontWeight: FontWeight.bold)),
-              trailing: ElevatedButton(
-                onPressed: () {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Request for ${_letters[index]} Submitted')),
-                  );
-                },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: theme.primaryColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                ),
-                child: const Text('Request', style: TextStyle(color: Colors.white)),
-              ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () => _showRequestDialog(context),
+        label: const Text('Request Letter'),
+        icon: const Icon(Icons.add),
+      ),
+      body: viewModel.isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : ListView.builder(
+              padding: const EdgeInsets.all(16),
+              itemCount: viewModel.history.length,
+              itemBuilder: (context, index) {
+                final item = viewModel.history[index];
+                return Card(
+                  margin: const EdgeInsets.only(bottom: 12),
+                  child: ListTile(
+                    leading: CircleAvatar(
+                      backgroundColor: Theme.of(context).primaryColor.withOpacity(0.1),
+                      child: Icon(Icons.description, color: Theme.of(context).primaryColor),
+                    ),
+                    title: Text(item.type, style: const TextStyle(fontWeight: FontWeight.bold)),
+                    subtitle: Text('${item.date} • ${item.status}'),
+                    trailing: item.downloadUrl != null
+                        ? IconButton(
+                            icon: const Icon(Icons.download),
+                            onPressed: () {
+                              // Handle download
+                            },
+                          )
+                        : const Icon(Icons.access_time, color: Colors.grey),
+                  ),
+                );
+              },
             ),
-          );
-        },
-      ),
     );
   }
 }

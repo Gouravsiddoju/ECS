@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import '../config/app_config.dart';
+import '../constants/api_constants.dart';
 import 'mock_interceptor.dart';
 
 class ApiService {
@@ -48,24 +49,36 @@ class ApiService {
   }
 
   // Auth
-  Future<Response> login(Map<String, dynamic> data) => _dio.post('/api/auth/login', data: data);
-  Future<Response> verifyOtp(Map<String, dynamic> data) => _dio.post('/api/auth/verify-otp', data: data);
+  Future<Response> login(Map<String, dynamic> data) => _dio.post(ApiConstants.authLogin, data: data);
+  Future<Response> verifyOtp(Map<String, dynamic> data) => _dio.post(ApiConstants.authVerifyOtp, data: data);
 
   // Profile
-  Future<Response> getProfile() => _dio.get('/api/employee/profile');
+  Future<Response> getProfile() => _dio.get(ApiConstants.employeeProfile);
+  Future<Response> updateProfile(Map<String, dynamic> data) => _dio.post(ApiConstants.employeeProfileUpdate, data: data);
 
   // Leave
-  Future<Response> getLeaveBalance() => _dio.get('/api/leaves/balance');
-  Future<Response> getLeaveHistory() => _dio.get('/api/leaves/history');
-  Future<Response> submitLeave(Map<String, dynamic> data) => _dio.post('/api/leaves/submit', data: data);
+  Future<Response> getLeaveBalance() => _dio.get(ApiConstants.leavesBalance);
+  Future<Response> getLeaveHistory() => _dio.get(ApiConstants.leavesHistory);
+  Future<Response> submitLeave(Map<String, dynamic> data) => _dio.post(ApiConstants.leavesSubmit, data: data);
 
   // Payroll
-  Future<Response> getPayslip(String period) => _dio.get('/api/payroll/payslip/$period');
+  Future<Response> getPayslip(String period) => _dio.get(ApiConstants.payslip(period));
   
   // Expenses
-  Future<Response> submitExpense(FormData data) => _dio.post('/api/expenses/submit', data: data);
+  Future<Response> submitExpense(FormData data) => _dio.post(ApiConstants.expensesSubmit, data: data);
   
   // Approvals
-  Future<Response> getPendingApprovals() => _dio.get('/api/approvals/pending');
-  Future<Response> handleApprovalAction(Map<String, dynamic> data) => _dio.post('/api/approvals/action', data: data);
+  Future<Response> getPendingApprovals() => _dio.get(ApiConstants.approvalsPending);
+  Future<Response> handleApprovalAction(Map<String, dynamic> data) => _dio.post(ApiConstants.approvalsAction, data: data);
+
+  // HR Letters
+  Future<Response> getHRLetterTypes() => _dio.get(ApiConstants.hrLettersTypes);
+  Future<Response> submitHRLetterRequest(Map<String, dynamic> data) => _dio.post(ApiConstants.hrLettersRequest, data: data);  
+  Future<Response> getHRLetterHistory() async {
+    return await _dio.get(ApiConstants.hrLettersHistory);
+  }
+
+  Future<Response> getPayslips() async {
+    return await _dio.get(ApiConstants.payslipHistory);
+  }
 }

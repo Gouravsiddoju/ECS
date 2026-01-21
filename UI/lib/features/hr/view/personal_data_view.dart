@@ -1,13 +1,53 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import 'package:go_router/go_router.dart';
-import '../../../../core/widgets/common_widgets.dart';
+import '../viewmodel/profile_viewmodel.dart';
+import '../../../../core/config/app_config.dart';
+import '../../../../core/api/api_service.dart';
 
-class PersonalDataView extends StatelessWidget {
+class PersonalDataView extends StatefulWidget {
   const PersonalDataView({super.key});
+
+  @override
+  State<PersonalDataView> createState() => _PersonalDataViewState();
+}
+
+class _PersonalDataViewState extends State<PersonalDataView> {
+  late TextEditingController _firstNameController;
+  late TextEditingController _lastNameController;
+  late TextEditingController _dobController;
+  late TextEditingController _genderController;
+  late TextEditingController _positionController; // Read-only
+
+  @override
+  void initState() {
+    super.initState();
+    final employee = context.read<ProfileViewModel>().employee;
+    final nameParts = (employee?.name ?? '').split(' ');
+    final firstName = nameParts.isNotEmpty ? nameParts.first : '';
+    final lastName = nameParts.length > 1 ? nameParts.sublist(1).join(' ') : '';
+
+    _firstNameController = TextEditingController(text: firstName);
+    _lastNameController = TextEditingController(text: lastName);
+    _dobController = TextEditingController(text: employee?.dob ?? '14 - Nov - 1999');
+    _genderController = TextEditingController(text: employee?.gender ?? 'Male');
+    _positionController = TextEditingController(text: employee?.position ?? '');
+  }
+
+  @override
+  void dispose() {
+    _firstNameController.dispose();
+    _lastNameController.dispose();
+    _dobController.dispose();
+    _genderController.dispose();
+    _positionController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final viewModel = context.watch<ProfileViewModel>();
     
     return Scaffold(
       backgroundColor: Colors.white,
@@ -93,23 +133,23 @@ class PersonalDataView extends StatelessWidget {
             Row(
               children: [
                 Expanded(
-                  child: _buildFormField('First Name', 'Hashem'),
+                  child: _buildFormField('First Name', _firstNameController),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
-                  child: _buildFormField('Last Name', 'Hany'),
+                  child: _buildFormField('Last Name', _lastNameController),
                 ),
               ],
             ),
             
             const SizedBox(height: 16),
             
-            _buildDropdownField('Date of Birth', '14 - Nov - 1999'),
+            _buildFormField('Date of Birth', _dobController),
             const SizedBox(height: 16),
-            _buildDropdownField('Gender', 'Male'),
+            _buildFormField('Gender', _genderController),
              const SizedBox(height: 16),
              
-             // Position Field (Special Style)
+             // Position Field (Read Only)
              Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
@@ -119,8 +159,9 @@ class PersonalDataView extends StatelessWidget {
                    decoration: BoxDecoration(
                      border: Border.all(color: Colors.grey.shade300),
                      borderRadius: BorderRadius.circular(12),
+                     color: Colors.grey.shade50,
                    ),
-                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
                    child: Row(
                      children: [
                        Container(
@@ -132,10 +173,10 @@ class PersonalDataView extends StatelessWidget {
                          child: Icon(Icons.work_outline, size: 16, color: theme.primaryColor),
                        ),
                        const SizedBox(width: 12),
-                       const Expanded(
-                         child: Text('Junior Full Stack Developer', style: TextStyle(fontSize: 14)),
+                       Expanded(
+                         child: Text(_positionController.text, style: const TextStyle(fontSize: 14, color: Colors.grey)),
                        ),
-                       const Icon(Icons.keyboard_arrow_down, color: Colors.blue),
+                       const Icon(Icons.lock_outline, color: Colors.grey, size: 16),
                      ],
                    ),
                  )
@@ -149,12 +190,14 @@ class PersonalDataView extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: ElevatedButton(
-                onPressed: () {},
+                onPressed: viewModel.isLoading ? null : () => _updateProfile(viewModel),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: theme.primaryColor,
                   shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Update', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                child: viewModel.isLoading 
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                  : const Text('Update', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
               ),
             ),
           ],
@@ -163,47 +206,47 @@ class PersonalDataView extends StatelessWidget {
     );
   }
 
-  Widget _buildFormField(String label, String value) {
+  Widget _buildFormField(String label, TextEditingController controller) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w500)),
         const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-          decoration: BoxDecoration(
-             border: Border.all(color: Colors.grey.shade300),
-             borderRadius: BorderRadius.circular(12),
+        TextFormField(
+          controller: controller,
+          style: const TextStyle(fontWeight: FontWeight.w500),
+          decoration: InputDecoration(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            border: OutlineInputBorder(
+               borderRadius: BorderRadius.circular(12),
+               borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
+             enabledBorder: OutlineInputBorder(
+               borderRadius: BorderRadius.circular(12),
+               borderSide: BorderSide(color: Colors.grey.shade300),
+            ),
           ),
-          child: Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
         ),
       ],
     );
   }
-  
-  Widget _buildDropdownField(String label, String value) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12, fontWeight: FontWeight.w500)),
-        const SizedBox(height: 8),
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-           decoration: BoxDecoration(
-             border: Border.all(color: Colors.grey.shade300),
-             borderRadius: BorderRadius.circular(12),
-          ),
-          child: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(value, style: const TextStyle(fontWeight: FontWeight.w500)),
-              const Icon(Icons.keyboard_arrow_down, color: Colors.blue, size: 20),
-            ],
-          ),
+
+  Future<void> _updateProfile(ProfileViewModel viewModel) async {
+    final updatedData = {
+      'name': '${_firstNameController.text} ${_lastNameController.text}'.trim(),
+      'dob': _dobController.text,
+      'gender': _genderController.text,
+    };
+
+    final success = await viewModel.updateProfile(updatedData);
+
+    if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(success ? 'Personal data updated successfully' : 'Failed to update profile'),
+          backgroundColor: success ? Colors.green : Colors.red,
         ),
-      ],
-    );
+      );
+    }
   }
 }

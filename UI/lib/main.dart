@@ -9,30 +9,42 @@ import 'core/localization/language_viewmodel.dart';
 import 'features/auth/viewmodel/auth_viewmodel.dart';
 import 'features/dashboard/viewmodel/dashboard_viewmodel.dart';
 import 'features/hr/viewmodel/leave_viewmodel.dart';
+import 'features/hr/viewmodel/payroll_viewmodel.dart';
+import 'features/hr/model/leave_request.dart';
+import 'features/hr/model/payslip.dart';
 import 'features/finance/viewmodel/finance_viewmodel.dart';
 import 'features/finance/model/approval_item.dart';
+import 'features/hr/viewmodel/profile_viewmodel.dart';
 
 import 'features/auth/view/login_view.dart';
 import 'features/dashboard/view/dashboard_view.dart';
 import 'features/hr/view/leave_summary_view.dart';
 import 'features/hr/view/leave_request_view.dart';
+import 'features/hr/view/attendance_records_view.dart';
 import 'features/hr/view/profile_view.dart';
-import 'features/hr/view/payslip_view.dart';
+import 'features/hr/view/payslip_list_view.dart';
+import 'features/hr/view/payslip_detail_view.dart';
 import 'features/approval/view/approval_inbox_view.dart';
 import 'features/finance/view/reimbursement_view.dart';
 import 'features/hr/view/personal_data_view.dart';
+import 'features/hr/view/employment_details_view.dart';
 import 'features/auth/view/change_password_view.dart';
 import 'features/finance/view/payroll_tax_view.dart';
 import 'features/settings/view/settings_view.dart';
 import 'features/settings/view/help_view.dart';
 import 'features/hr/view/leave_detail_view.dart';
+import 'l10n/app_localizations.dart';
+import 'core/api/api_service.dart';
+import 'features/hr/viewmodel/hr_letter_viewmodel.dart';
 import 'features/hr/view/hr_letters_view.dart';
+
+// ... imports
 
 void main() {
   final config = AppConfig(
-    appName: 'Royal Group',
+    appName: 'Royal Group HR',
     flavor: AppFlavor.royalGroup,
-    apiBaseUrl: 'https://api.royalgroup.com', // Placeholder
+    apiBaseUrl: 'https://api.royalgroup.com',
   );
 
   runApp(
@@ -49,14 +61,19 @@ class RoyalGroupApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final config = AppConfigProvider.of(context);
+    // Create ApiService instance
+    final apiService = ApiService(config!); // Assume config is available
 
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthViewModel()),
+        ChangeNotifierProvider(create: (_) => AuthViewModel(apiService)),
         ChangeNotifierProvider(create: (_) => DashboardViewModel()),
-        ChangeNotifierProvider(create: (_) => LeaveViewModel()),
-        ChangeNotifierProvider(create: (_) => FinanceViewModel()),
+        ChangeNotifierProvider(create: (_) => LeaveViewModel(apiService: apiService)),
+        ChangeNotifierProvider(create: (_) => FinanceViewModel(apiService: apiService)),
         ChangeNotifierProvider(create: (_) => LanguageViewModel()),
+        ChangeNotifierProvider(create: (_) => HRLetterViewModel(apiService)),
+        ChangeNotifierProvider(create: (_) => PayrollViewModel(apiService: apiService)),
+        ChangeNotifierProvider(create: (_) => ProfileViewModel(apiService)..fetchProfile()),
       ],
       child: Builder(
         builder: (context) {
@@ -73,6 +90,7 @@ class RoyalGroupApp extends StatelessWidget {
             // Localization
             locale: languageViewModel.locale,
             localizationsDelegates: const [
+              AppLocalizations.delegate,
               GlobalMaterialLocalizations.delegate,
               GlobalWidgetsLocalizations.delegate,
               GlobalCupertinoLocalizations.delegate,
@@ -102,11 +120,7 @@ class RoyalGroupApp extends StatelessWidget {
           builder: (context, state) => const DashboardView(),
         ),
         GoRoute(
-          path: '/profile',
-          builder: (context, state) => const ProfileView(),
-        ),
-        GoRoute(
-          path: '/leave',
+          path: '/leave/summary',
           builder: (context, state) => const LeaveSummaryView(),
         ),
         GoRoute(
@@ -114,31 +128,50 @@ class RoyalGroupApp extends StatelessWidget {
           builder: (context, state) => const LeaveRequestView(),
         ),
         GoRoute(
-          path: '/approval',
-          builder: (context, state) => const ApprovalInboxView(),
+          path: '/leave/detail',
+          builder: (context, state) {
+            final leave = state.extra as LeaveRequest?;
+            return LeaveDetailView(leave: leave);
+          },
         ),
-        // GoRoute(
-        //   path: '/approval/detail',
-        //   builder: (context, state) {
-        //     final item = state.extra as ApprovalItem;
-        //     return FinanceDetailView(item: item);
-        //   },
-        // ),
-         GoRoute(
-          path: '/payslip',
-           builder: (context, state) => const PayslipView(),
+        GoRoute(
+          path: '/attendance',
+          builder: (context, state) => const AttendanceRecordsView(),
+        ),
+        GoRoute(
+          path: '/profile',
+          builder: (context, state) => const ProfileView(),
+        ),
+        GoRoute(
+          path: '/payslips',
+          builder: (context, state) => const PayslipListView(),
+        ),
+        GoRoute(
+          path: '/payslip/detail',
+          builder: (context, state) {
+            final payslip = state.extra as Payslip;
+            return PayslipDetailView(payslip: payslip);
+          },
+        ),
+        GoRoute(
+          path: '/approvals',
+          builder: (context, state) => const ApprovalInboxView(),
         ),
         GoRoute(
           path: '/hr-letters',
-          builder: (context, state) => const HrLettersView(),
+          builder: (context, state) => HRLettersView(),
         ),
-         GoRoute(
+        GoRoute(
           path: '/reimbursement',
-           builder: (context, state) => const ReimbursementView(),
+          builder: (context, state) => const ReimbursementView(),
         ),
         GoRoute(
           path: '/profile/personal',
           builder: (context, state) => const PersonalDataView(),
+        ),
+        GoRoute(
+          path: '/profile/employment',
+          builder: (context, state) => const EmploymentDetailsView(),
         ),
         GoRoute(
           path: '/profile/password',
@@ -155,10 +188,6 @@ class RoyalGroupApp extends StatelessWidget {
          GoRoute(
           path: '/help',
           builder: (context, state) => const HelpView(),
-        ),
-        GoRoute(
-          path: '/leave/detail',
-          builder: (context, state) => const LeaveDetailView(),
         ),
       ],
       redirect: (context, state) {

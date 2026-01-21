@@ -20,6 +20,7 @@ class _LeaveRequestViewState extends State<LeaveRequestView> {
   String? _selectedDuration;
   String? _selectedDelegation;
   String? _selectedPosition;
+  bool _isHalfDay = false;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +86,30 @@ class _LeaveRequestViewState extends State<LeaveRequestView> {
                      icon: Icons.calendar_today_outlined,
                     items: ['1 Day', '2 Days', '3 Days', '1 Week'],
                     onChanged: (val) => setState(() => _selectedDuration = val),
+                  ),
+                  const SizedBox(height: 16),
+
+                  // Is Half Day Toggle
+                  Container(
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                    decoration: BoxDecoration(
+                      border: Border.all(color: Colors.grey.shade300),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        const Text(
+                          'Is Half Day?',
+                          style: TextStyle(fontSize: 14, fontWeight: FontWeight.w500),
+                        ),
+                        Switch(
+                          value: _isHalfDay,
+                          onChanged: (val) => setState(() => _isHalfDay = val),
+                          activeColor: theme.primaryColor,
+                        ),
+                      ],
+                    ),
                   ),
                   const SizedBox(height: 16),
 
@@ -167,15 +192,26 @@ class _LeaveRequestViewState extends State<LeaveRequestView> {
                     width: double.infinity,
                     height: 50,
                     child: ElevatedButton(
-                      onPressed: () {
-                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leave Submitted Successfully')));
-                         context.pop();
+                      onPressed: viewModel.isLoading ? null : () async {
+                         final success = await viewModel.submitLeave({
+                           'leave_type_id': _selectedCategory ?? 'Annual Leave',
+                           'start_date': '2026-01-25', // Mock dates for now as no DatePicker
+                           'end_date': '2026-01-30',
+                           'duration': _selectedDuration ?? '5 Days',
+                         });
+                         
+                         if (success && context.mounted) {
+                           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Leave Submitted Successfully')));
+                           context.pop();
+                         }
                       },
                       style: ElevatedButton.styleFrom(
                         backgroundColor: theme.primaryColor,
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: const Text('Submit Now', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                      child: viewModel.isLoading 
+                        ? const CircularProgressIndicator(color: Colors.white)
+                        : const Text('Submit Now', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
                     ),
                   ),
                 ],

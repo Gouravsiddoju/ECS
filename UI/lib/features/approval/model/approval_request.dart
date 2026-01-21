@@ -5,6 +5,7 @@ class ApprovalRequest {
   final String date;
   final String details;
   final String status;
+  final Map<String, dynamic> rawData;
 
   ApprovalRequest({
     required this.id,
@@ -13,6 +14,7 @@ class ApprovalRequest {
     required this.date,
     required this.details,
     required this.status,
+    this.rawData = const {},
   });
 
   factory ApprovalRequest.fromJson(Map<String, dynamic> json) {
@@ -23,6 +25,7 @@ class ApprovalRequest {
       date: json['request_date'] ?? '',
       details: json['details'] ?? '',
       status: json['status'] ?? 'Pending',
+      rawData: json,
     );
   }
 }
